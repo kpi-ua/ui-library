@@ -1,35 +1,33 @@
 import type { Meta, StoryObj } from '@storybook/react-vite';
 
-import RichText from './rich-text';
+import { richTextTags } from './rich-text';
 
 const meta = {
   title: 'Typography/RichText',
-  component: RichText,
   parameters: { layout: 'padded' },
-} satisfies Meta<typeof RichText>;
+} satisfies Meta;
 
 export default meta;
 type Story = StoryObj<typeof meta>;
 
-// Tag renderers match the shape of i18n rich-text helpers (e.g. next-intl `t.rich`).
+// richTextTags is the tag map for i18n rich-text helpers (e.g. next-intl `t.rich(key, richTextTags)`).
 export const Default: Story = {
-  args: {
-    children: (tags) => (
-      <>
-        {tags.h2('Contacts')}
-        {tags.p(
-          <>
-            Call us at {tags.tel('+380441234567')} or write to {tags.email('info@example.com')}.{tags.br(null)}
-            {tags.b('Working hours:')} 9:00 - 18:00
-          </>,
-        )}
-        {tags.ul(
-          <>
-            {tags.li('First item')}
-            {tags.li('Second item')}
-          </>,
-        )}
-      </>
-    ),
-  },
+  render: () => (
+    <>
+      {richTextTags.h2('Contacts')}
+      {richTextTags.p(
+        <>
+          Call us at {richTextTags.tel('+380441234567')} or write to {richTextTags.email('info@example.com')}.
+          {richTextTags.br()}
+          {richTextTags.b('Working hours:')} 9:00 - 18:00
+        </>,
+      )}
+      {richTextTags.ul(
+        <>
+          {richTextTags.li('First item')}
+          {richTextTags.li('Second item')}
+        </>,
+      )}
+    </>
+  ),
 };
