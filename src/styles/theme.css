@@ -299,38 +299,3 @@
 }
 
 @custom-variant tall (@media (min-height: 933px));
-
-@layer base {
-  html,
-  body {
-    overflow-x: hidden;
-    font-size: 14px;
-    line-height: 20px;
-  }
-
-  html body[data-scroll-locked] {
-    --removed-body-scroll-bar-size: 0 !important;
-    margin-right: 0 !important;
-  }
-
-  body {
-    font-family: 'Exo 2', sans-serif;
-    -webkit-font-smoothing: antialiased;
-    -moz-osx-font-smoothing: grayscale;
-  }
-
-  * {
-    box-sizing: border-box;
-    padding: 0;
-    margin: 0;
-  }
-}
-
-@layer base {
-  * {
-    @apply border-border;
-  }
-  body {
-    @apply bg-background text-foreground;
-  }
-}
