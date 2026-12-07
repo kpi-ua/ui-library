@@ -1,5 +1,11 @@
 # @kpi-ua/ui
 
+## 0.0.15
+
+### Patch Changes
+
+- Vertical choice cards, button view improvement
+
 ## 0.0.14
 
 ### Patch Changes
