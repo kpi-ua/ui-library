@@ -1,5 +1,19 @@
 # @kpi-ua/ui
 
+## 0.1.0
+
+### Minor Changes
+
+- Add `AsyncCombobox` composed component and `ComboboxStatus` primitive.
+- Add `AsyncMultiSelect` composed component.
+- Add `VirtualizedCombobox` composed component.
+
+### Patch Changes
+
+- Added AsyncMultiSelect
+- Added VirtualizedCombobox
+- Added AsyncCombobox
+
 ## 0.0.15
 
 ### Patch Changes
