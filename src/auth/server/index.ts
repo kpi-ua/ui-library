@@ -16,7 +16,7 @@ export interface ExchangeCodeContext {
   fail: (reason: string) => never;
 }
 
-export interface CreateAuthOptions<TUserFields extends UserFields> {
+export interface CreateAuthOptions<TUserFields extends UserFields, TPlugin extends BetterAuthPlugin = BetterAuthPlugin> {
   /** Falls back to Better Auth's own env lookup when omitted. */
   secret?: string;
   /** Account provider id under which the tokens are stored. */
@@ -51,12 +51,15 @@ export interface CreateAuthOptions<TUserFields extends UserFields> {
   /** Refresh name and other mapped fields on every sign-in. Defaults to true. */
   overrideUserInfo?: boolean;
   /** Additional plugins; they run before `nextCookies()`, which is always appended last. */
-  plugins?: BetterAuthPlugin[];
+  plugins?: TPlugin[];
 }
 
 const DEFAULT_TOUCH_INTERVAL_SECONDS = 5 * 60;
 
-export const createAuth = <const TUserFields extends UserFields = Record<never, never>>({
+export const createAuth = <
+  const TUserFields extends UserFields = Record<never, never>,
+  TPlugin extends BetterAuthPlugin = BetterAuthPlugin,
+>({
   secret,
   providerId,
   sessionLifetimeSeconds,
@@ -73,7 +76,7 @@ export const createAuth = <const TUserFields extends UserFields = Record<never, 
   mapProfileToUser,
   overrideUserInfo = true,
   plugins = [],
-}: CreateAuthOptions<TUserFields>) => {
+}: CreateAuthOptions<TUserFields, TPlugin>) => {
   if (sessionIdleSeconds !== undefined && sessionTouchIntervalSeconds >= sessionIdleSeconds) {
     throw new Error('createAuth: sessionTouchIntervalSeconds must be shorter than sessionIdleSeconds.');
   }

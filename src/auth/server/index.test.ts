@@ -1,3 +1,5 @@
+import type { BetterAuthPlugin } from 'better-auth';
+import { createAuthEndpoint } from 'better-auth/api';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { createAuth, type CreateAuthOptions } from './index';
@@ -6,21 +8,22 @@ const BASE_URL = 'http://localhost:3000';
 const MINUTE = 60;
 const HOUR = 60 * MINUTE;
 
+const testOptions = {
+  secret: 'test-secret-that-is-at-least-32-characters-long',
+  providerId: 'test-id',
+  sessionLifetimeSeconds: 4 * HOUR,
+  errorURL: '/login-failed',
+  oidc: {
+    clientId: 'client',
+    authorizationUrl: 'https://id.example.com/authorize',
+    tokenUrl: 'https://id.example.com/token',
+  },
+  exchangeCode: async () => ({ accessToken: 'provider-token' }),
+  getUserInfo: async () => ({ id: '1', email: '1@example.invalid', emailVerified: true, name: 'Test' }),
+} satisfies CreateAuthOptions<Record<never, never>>;
+
 const createTestAuth = (options: Partial<CreateAuthOptions<Record<never, never>>> = {}) =>
-  createAuth({
-    secret: 'test-secret-that-is-at-least-32-characters-long',
-    providerId: 'test-id',
-    sessionLifetimeSeconds: 4 * HOUR,
-    errorURL: '/login-failed',
-    oidc: {
-      clientId: 'client',
-      authorizationUrl: 'https://id.example.com/authorize',
-      tokenUrl: 'https://id.example.com/token',
-    },
-    exchangeCode: async () => ({ accessToken: 'provider-token' }),
-    getUserInfo: async () => ({ id: '1', email: '1@example.invalid', emailVerified: true, name: 'Test' }),
-    ...options,
-  });
+  createAuth({ ...testOptions, ...options });
 
 type Auth = ReturnType<typeof createTestAuth>;
 
@@ -161,6 +164,16 @@ describe('Better Auth settings', () => {
     await browser.signIn();
 
     expect(browser.cookieNames()).toContain('ecampus.session_data');
+  });
+
+  it('keeps the endpoints of the plugins in the type of auth.api', async () => {
+    const ping = {
+      id: 'ping',
+      endpoints: { ping: createAuthEndpoint('/ping', { method: 'GET' }, async () => 'pong') },
+    } satisfies BetterAuthPlugin;
+    const { api } = createAuth({ ...testOptions, plugins: [ping] });
+
+    expect(await api.ping()).toBe('pong');
   });
 
   it('passes on the rate limit', async () => {
