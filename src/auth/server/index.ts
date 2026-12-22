@@ -21,7 +21,18 @@ export interface CreateAuthOptions<TUserFields extends UserFields> {
   secret?: string;
   /** Account provider id under which the tokens are stored. */
   providerId: string;
+  /** Absolute lifetime, fixed at sign-in. */
   sessionLifetimeSeconds: number;
+  /** Ends the session after this long without requests, but never later than `sessionLifetimeSeconds`. Off by default. */
+  sessionIdleSeconds?: number;
+  /** With `sessionIdleSeconds`: rewrite the session cookie at most this often. Defaults to 5 min or half the idle time. */
+  sessionTouchIntervalSeconds?: number;
+  /** Keep the provider's tokens in an encrypted cookie, for `auth.api.getAccessToken`. Defaults to true. */
+  storeAccountCookie?: boolean;
+  /** Better Auth's rate limit settings, e.g. to exempt `/get-session` when middleware reads the session through `auth.handler`. */
+  rateLimit?: BetterAuthOptions['rateLimit'];
+  /** Better Auth's advanced settings, e.g. `cookiePrefix`. */
+  advanced?: BetterAuthOptions['advanced'];
   /** Where Better Auth sends the browser on an unhandled API error. */
   errorURL: string;
   /** Standard OIDC settings (clientId, discoveryUrl, scopes, clientSecret, ...). `pkce` defaults to true. */
@@ -43,10 +54,17 @@ export interface CreateAuthOptions<TUserFields extends UserFields> {
   plugins?: BetterAuthPlugin[];
 }
 
+const DEFAULT_TOUCH_INTERVAL_SECONDS = 5 * 60;
+
 export const createAuth = <const TUserFields extends UserFields = Record<never, never>>({
   secret,
   providerId,
   sessionLifetimeSeconds,
+  sessionIdleSeconds,
+  sessionTouchIntervalSeconds = Math.min(DEFAULT_TOUCH_INTERVAL_SECONDS, (sessionIdleSeconds ?? Infinity) / 2),
+  storeAccountCookie = true,
+  rateLimit,
+  advanced,
   errorURL,
   oidc,
   userFields,
@@ -56,6 +74,10 @@ export const createAuth = <const TUserFields extends UserFields = Record<never, 
   overrideUserInfo = true,
   plugins = [],
 }: CreateAuthOptions<TUserFields>) => {
+  if (sessionIdleSeconds !== undefined && sessionTouchIntervalSeconds >= sessionIdleSeconds) {
+    throw new Error('createAuth: sessionTouchIntervalSeconds must be shorter than sessionIdleSeconds.');
+  }
+
   // Better Auth swallows errors thrown from `getToken` and redirects with `error=invalid_code`;
   // the real reason is parked here (keyed by the one-time code) for the callback after-hook.
   const failures = new Map<string, string>();
@@ -73,7 +95,7 @@ export const createAuth = <const TUserFields extends UserFields = Record<never, 
     // Without `input: false`, clients could write custom user fields through these endpoints.
     disabledPaths: ['/update-user', '/change-email', '/delete-user'],
     account: {
-      storeAccountCookie: true,
+      storeAccountCookie,
       storeStateStrategy: 'cookie',
     },
     session: {
@@ -84,12 +106,18 @@ export const createAuth = <const TUserFields extends UserFields = Record<never, 
       cookieCache: {
         enabled: true,
         strategy: 'jwe',
-        maxAge: sessionLifetimeSeconds,
-        refreshCache: false,
+        maxAge: sessionIdleSeconds ?? sessionLifetimeSeconds,
+        refreshCache:
+          sessionIdleSeconds === undefined ? false : { updateAge: sessionIdleSeconds - sessionTouchIntervalSeconds },
       },
     },
     hooks: {
       after: createAuthMiddleware(async (ctx) => {
+        // Better Auth would restore an idle session from the row its in-memory database keeps.
+        if (sessionIdleSeconds !== undefined && ctx.context.newSession) {
+          await ctx.context.internalAdapter.deleteSession(ctx.context.newSession.session.token);
+        }
+
         if (ctx.path !== '/callback/:id') {
           return;
         }
@@ -118,6 +146,8 @@ export const createAuth = <const TUserFields extends UserFields = Record<never, 
       }),
     },
     onAPIError: { errorURL },
+    rateLimit,
+    advanced,
     plugins: [
       genericOAuth({
         config: [
