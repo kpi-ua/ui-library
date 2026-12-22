@@ -1,5 +1,15 @@
 # @kpi-ua/ui
 
+## 0.2.0
+
+### Minor Changes
+
+- 315b0e0: `createAuth`: add `sessionIdleSeconds` and `sessionTouchIntervalSeconds`, `storeAccountCookie`, `rateLimit` and `advanced`. The endpoints of `plugins` are now in the type of `auth.api`. The defaults keep the current behaviour.
+
+### Patch Changes
+
+- Extends batter-auth config options
+
 ## 0.1.0
 
 ### Minor Changes
